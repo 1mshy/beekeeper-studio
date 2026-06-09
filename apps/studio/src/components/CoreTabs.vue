@@ -171,6 +171,11 @@
           :connection="connection"
           @close="close"
         />
+        <Settings
+          v-if="tab.tabType === 'settings'"
+          :tab="tab"
+          :active="activeTab?.id === tab.id"
+        />
       </div>
     </div>
     <portal to="modals">
@@ -306,6 +311,7 @@ import TableBuilder from './TabTableBuilder.vue'
 import ImportExportDatabase from './importexportdatabase/ImportExportDatabase.vue'
 import ImportTable from './TabImportTable.vue'
 import DatabaseBackup from './TabDatabaseBackup.vue'
+import Settings from './TabSettings.vue'
 import PluginShell from './TabPluginShell.vue'
 import PluginBase from './TabPluginBase.vue'
 import { AppEvent } from '../common/AppEvent'
@@ -347,6 +353,7 @@ export default Vue.extend({
     TabWithTable,
     TabIcon,
     DatabaseBackup,
+    Settings,
     PendingChangesButton,
     ConfirmationModal,
     SqlFilesImportModal,
@@ -1048,6 +1055,9 @@ export default Vue.extend({
       else this.$store.dispatch('hideEntities/removeSchema', schema)
     },
     openSettings() {
+      // Only ever one Settings tab open at a time.
+      const existing = this.tabItems.find((t) => t.tabType === 'settings')
+      if (existing) return this.$store.dispatch('tabs/setActive', existing)
       const tab = {} as TransportOpenTab
       tab.tabType = 'settings'
       tab.title = "Settings"

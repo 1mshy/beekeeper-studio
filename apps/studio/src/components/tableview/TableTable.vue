@@ -329,6 +329,7 @@ import rawLog from '@bksLogger'
 import _ from 'lodash'
 import TimeAgo from 'javascript-time-ago'
 import globals from '@/common/globals';
+import { resolveRowLimit } from '@/common/rowLimit';
 import {AppEvent} from '../../common/AppEvent';
 import { vueEditor } from '@shared/lib/tabulator/helpers';
 import NullableInputEditorVue from '@shared/components/tabulator/NullableInputEditor.vue'
@@ -413,6 +414,7 @@ export default Vue.extend({
   },
   computed: {
     ...mapState(['tables', 'tablesInitialLoaded', 'usedConfig', 'database', 'workspaceId', 'connectionType', 'connection']),
+    ...mapState('settings', ['settings']),
     ...mapGetters(['dialectData', 'dialect', 'minimalMode']),
     ...mapGetters('popupMenu', ['getExtraPopupMenu']),
     canJumpToLastPage() {
@@ -420,7 +422,9 @@ export default Vue.extend({
       return this.$bksConfig.db[dbType].allowSkipToLastPage;
     },
     limit() {
-      return this.$bksConfig.ui.tableTable.pageSize
+      // Rows per page can be overridden per-user via the `tableRowLimit`
+      // setting on the Settings page. Falls back to the config default.
+      return resolveRowLimit(this.settings?.tableRowLimit?.value, this.$bksConfig.ui.tableTable.pageSize)
     },
     isEmpty() {
       return _.isEmpty(this.data);
@@ -654,6 +658,19 @@ export default Vue.extend({
   watch: {
     filters() {
       this.tabulator?.setData()
+    },
+    limit(newVal) {
+      // Apply a changed rows-per-page to an already-open table. Force a
+      // refetch from the first page rather than relying on setPageSize to
+      // auto-reload: when already on page 1, replaceData() guarantees the new
+      // size takes effect; otherwise navigating to page 1 does the refetch.
+      if (!this.tabulator) return
+      this.tabulator.setPageSize(newVal)
+      if (this.tabulator.getPage() === 1) {
+        this.tabulator.replaceData()
+      } else {
+        this.tabulator.setPage(1)
+      }
     },
     allColumnsSelected() {
       this.resetPendingChanges()

@@ -34,6 +34,9 @@
             <i class="material-icons">save</i>Save Connection
           </x-label>
         </x-menuitem>
+        <x-menuitem @click.prevent="$root.$emit('loadSettings')">
+          <x-label><i class="material-icons">settings</i>Settings</x-label>
+        </x-menuitem>
         <!-- FIXME: Let's not use connection.connectionType -->
         <x-menuitem
           v-if="connection.connectionType === 'libsql' && connection.server.config.libsqlOptions.syncUrl"

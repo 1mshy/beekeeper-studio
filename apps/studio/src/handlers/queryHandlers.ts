@@ -1,6 +1,8 @@
 import { NgQueryResult, QueryResult } from "@/lib/db/models";
 import { checkConnection, errorMessages, state } from "./handlerState";
 import BksConfig from '@/common/bksConfig';
+import { UserSetting } from "@/common/appdb/models/user_setting";
+import { resolveRowLimit } from "@/common/rowLimit";
 import _ from 'lodash';
 
 
@@ -20,10 +22,16 @@ export const QueryHandlers: IQueryHandlers = {
     const result = await query.execute();
     state(sId).queries.delete(queryId);
 
+    // The max rows returned by a query can be overridden per-user via the
+    // `queryRowLimit` setting on the Settings page. Falls back to the
+    // `ui.queryEditor.maxResults` config value when unset/invalid.
+    const queryRowLimit = await UserSetting.get('queryRowLimit');
+    const maxResults = resolveRowLimit(queryRowLimit?.stringValue, BksConfig.ui.queryEditor.maxResults);
+
     return result.map((r: NgQueryResult) => {
       r.totalRowCount = r.rowCount;
-      if (r.rowCount > BksConfig.ui.queryEditor.maxResults) {
-        r.rows = _.take(r.rows, BksConfig.ui.queryEditor.maxResults);
+      if (r.rowCount > maxResults) {
+        r.rows = _.take(r.rows, maxResults);
         r.truncated = true;
         r.rowCount = r.rows.length;
       }
